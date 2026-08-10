@@ -100,7 +100,7 @@ A zoom bar lets you fit the grid to the window, set the square size by hand, or 
 
 Everything prints in Times New Roman.
 
-> **Practical note.** A 21-column import is roughly 170 words and produces a grid near 50×50, which will not fit a sheet of paper and is too large to verify as having a unique solution. One week's list of 20–30 words gives a grid that fits a page. The multi-column selection is meant for combining two or three columns, not all of them.
+> **Practical note.** A 21-column import is roughly 170 words and produces a grid near 50×50, which will not fit a sheet of paper and is too large to verify as having a unique solution. The multi-column selection is meant for combining two or three columns, not all of them but will work for selections that large.
 
 ---
 
