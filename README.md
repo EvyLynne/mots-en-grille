@@ -14,7 +14,7 @@ For language learners this is useful precisely because it removes translation fr
 
 ## Why this exists
 
-An immersion teacher needed an app to quickly generate these games for her students to save her time. 
+An immersion teacher needed an app to quickly generate these games for her students to save her time. This app needed to be sensitive to French syntax.
 
 That is not a cosmetic problem. In French an accent changes the word:
 
