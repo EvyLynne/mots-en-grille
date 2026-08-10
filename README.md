@@ -185,7 +185,7 @@ The generator, solver, accent handling, layout and print logic were written for 
 
 ## Browser support
 
-Any current version of Chrome, Edge, Firefox or Safari. Requires CSS custom properties and `print-color-adjust`. No polyfills, no framework, no dependencies beyond the embedded library.
+As of this publication date any current version of Chrome, Edge, Firefox or Safari. Requires CSS custom properties and `print-color-adjust`. No polyfills, no framework, no dependencies beyond the embedded library.
 
 ## Licence
 
