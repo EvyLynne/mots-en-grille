@@ -14,7 +14,7 @@ For language learners this is useful precisely because it removes translation fr
 
 ## Why this exists
 
-General-purpose puzzle generators mishandle French. They strip accents, or they treat `é` and `e` as the same letter when words cross.
+An immersion teacher needed an app to quickly generate these games for her students to save her time. 
 
 That is not a cosmetic problem. In French an accent changes the word:
 
