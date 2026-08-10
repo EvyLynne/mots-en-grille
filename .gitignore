@@ -1,0 +1,16 @@
+# Office lock files - created while a document is open, never commit these
+~$*
+
+# Temporary and OS clutter
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Nothing here needs a package manager
+node_modules/
+package-lock.json
+
+# Personal material that does not belong in the repository
+LinkedIn-article.docx
