@@ -8,7 +8,7 @@
  Word-Fill-In-EN.html
  Interface language: English   (the puzzle words themselves are always French)
  Companion file:     Mots-en-grille.html
- Last revised:       10 August 2026
+ Last revised:       27 November 2026 (given letters added)
 
  These notes are in English in both language versions, because they are
  maintenance documentation rather than part of the lesson material.
@@ -81,6 +81,23 @@
    Spaces in the grid ...... for multi-word phrases. Default OFF, so
                              "il fait beau" is placed as ILFAITBEAU.
    Starting word ........... pre-fills the longest word. Default OFF.
+   Given letters ........... pre-fills a few single squares, as in printed
+                             mots fléchés. Three choices:
+                               None ............ default.
+                               Program chooses . N letters (default 3),
+                                 spread as far apart as possible, each in a
+                                 different word where it can, and preferring
+                                 real letters over apostrophes and hyphens.
+                                 "Draw new letters" draws a new set
+                                 without changing the grid.
+                               I choose ........ click a square to show its
+                                 letter, click again to remove it. "Remove
+                                 all" clears them all.
+                             Given letters print on the worksheet, are shaded
+                             on screen, and can be changed at any time without
+                             rebuilding the grid or erasing what was typed.
+                             Building a new grid clears hand-picked letters,
+                             because the squares no longer exist.
    Unique solution ......... warns if the grid can be filled more than one
                              way. Default ON, but see PERFORMANCE below.
    Longest entry allowed ... in squares, default 24. Anything longer is set
@@ -364,6 +381,13 @@
   table.grid td.cel.right input{color:var(--ok)}
   table.grid td.cel.seed{background:#f0f0f0}
   table.grid td.cel.seed input{color:#000;font-weight:700}
+  /* "I choose" mode: squares are clicked to give or remove a letter */
+  #gridbox.picking table.grid td.cel{cursor:pointer}
+  #gridbox.picking table.grid td.cel input{cursor:pointer;caret-color:transparent}
+  #gridbox.picking table.grid td.cel:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+  .givopts{margin:4px 0 4px 22px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+  .givopts input[type=number]{width:52px;padding:3px;border:1px solid var(--border);border-radius:5px}
+  .givopts button{padding:4px 9px;font-size:12.5px}
 
   .pal{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:-8px 0 20px}
   .pal button{
@@ -496,6 +520,17 @@ c'est-à-dire</textarea>
       <label class="opt"><input type="checkbox" id="optHyph" checked><span>Hyphens take a square<small>“là-bas” — the hyphen occupies its own cell.</small></span></label>
       <label class="opt"><input type="checkbox" id="optSpace"><span>Spaces take a square<small>For multi-word phrases such as “il fait beau”.</small></span></label>
       <label class="opt"><input type="checkbox" id="optSeed"><span>Give a starting word<small>The longest word is pre-filled, as in classic Fill-In puzzles.</small></span></label>
+      <label style="margin-top:14px">Given letters</label>
+      <label class="opt"><input type="radio" name="givMode" value="none" checked><span>None</span></label>
+      <label class="opt"><input type="radio" name="givMode" value="auto"><span>The program chooses<small>Letters spread across the grid, each in a different word.</small></span></label>
+      <div class="givopts">
+        <input type="number" id="givCount" value="3" min="1" max="30"><span>letter(s)</span>
+        <button type="button" id="givShuffle" class="ghost">Draw new letters</button>
+      </div>
+      <label class="opt"><input type="radio" name="givMode" value="manual"><span>I choose<small>Click a square in the grid to show its letter; click it again to remove it.</small></span></label>
+      <div class="givopts">
+        <button type="button" id="givClear" class="ghost">Remove all</button>
+      </div>
       <label class="opt"><input type="checkbox" id="optUnique" checked><span>Require a unique solution<small>Checks that there is only one possible way to complete the grid.</small></span></label>
       <label class="opt" style="align-items:center"><input type="number" id="optMax" value="24" min="2" max="60" style="width:62px;padding:4px;border:1px solid var(--border);border-radius:5px"><span>Longest entry allowed<small>In squares. Longer sentences are set aside and reported: they make the grid enormous and very slow to build.</small></span></label>
 
@@ -768,31 +803,21 @@ function render(){
   $('out').style.display='';
   $('outTitle').textContent=$('title').value;
 
-  // --- grille ---
-  const seedWord = $('optSeed').checked
-    ? puz.placed.slice().sort((a,b)=>b.cells.length-a.cells.length)[0] : null;
-  const seedCells=new Set();
-  if(seedWord){
-    const dr=seedWord.dir==='V'?1:0, dc=seedWord.dir==='H'?1:0;
-    for(let i=0;i<seedWord.cells.length;i++) seedCells.add((seedWord.r+i*dr)+','+(seedWord.c+i*dc));
-  }
+  // --- grille ---  (pre-filled squares are applied afterwards by refreshGivens)
   let html='<table class="grid notranslate" translate="no">';
   for(let r=0;r<puz.rows;r++){
     html+='<tr>';
     for(let c=0;c<puz.cols;c++){
       const k=r+','+c, ch=puz.cells.get(k);
       if(ch===undefined){ html+='<td class="blk">'+BLK+'</td>'; }
-      else{
-        const isSeed=seedCells.has(k);
-        html+='<td class="cel'+(isSeed?' seed':'')+'" data-k="'+k+'"><input maxlength="1" data-k="'+k+'"'+
-              (isSeed?' value="'+disp(ch).replace(/"/g,'&quot;')+'" readonly':'')+'></td>';
-      }
+      else html+='<td class="cel" data-k="'+k+'"><input maxlength="1" data-k="'+k+'"></td>';
     }
     html+='</tr>';
   }
   html+='</table>';
   $('gridbox').innerHTML=html;
   wireGrid();
+  refreshGivens();
   if(window.requestAnimationFrame) requestAnimationFrame(fitGrid); else fitGrid();
 
   // --- French accent palette (students type French) ---
@@ -805,7 +830,7 @@ function render(){
     b.onclick=()=>{
       const inp=document.activeElement && document.activeElement.tagName==='INPUT' && document.activeElement.dataset.k
         ? document.activeElement : lastFocus;
-      if(!inp) return;
+      if(!inp||inp.readOnly) return;            // given squares are locked
       inp.value=b.dataset.l; inp.focus();
     };
   });
@@ -849,10 +874,92 @@ function render(){
 }
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
+/* ---------- Given letters (pre-filled single squares) ----------
+   Three sources, combined:
+     * "Give a starting word"      - every square of the longest word
+     * "The program chooses"        - pickGivens() below
+     * "I choose"                   - MANUAL, toggled by clicking squares
+   refreshGivens() applies the result to the grid in place, so changing the
+   choice never rebuilds the grid or erases what the student has typed. */
+let MANUAL=new Set(), GSEED=1;
+function givMode(){ const r=document.querySelector('input[name=givMode]:checked'); return r?r.value:'none'; }
+function givCount(){ return Math.max(1,Math.min(30,parseInt($('givCount').value,10)||3)); }
+
+function pickGivens(puz,n,seed){
+  const rng=makeRng(seed), keys=[...puz.cells.keys()];
+  const wordsOf=new Map();                       // square -> indexes of the words through it
+  puz.placed.forEach((p,wi)=>{
+    const dr=p.dir==='V'?1:0, dc=p.dir==='H'?1:0;
+    for(let i=0;i<p.cells.length;i++){
+      const k=(p.r+i*dr)+','+(p.c+i*dc);
+      if(!wordsOf.has(k)) wordsOf.set(k,[]);
+      wordsOf.get(k).push(wi);
+    }
+  });
+  n=Math.min(n,keys.length-1);
+  const chosen=[], usedWords=new Set();
+  while(chosen.length<n){
+    let best=null, bs=-1/0;
+    for(const k of keys){
+      if(chosen.includes(k)) continue;
+      const p=k.split(','), r=+p[0], c=+p[1];
+      let dmin=chosen.length?1/0:0;
+      for(const q of chosen){ const s=q.split(','); dmin=Math.min(dmin,Math.abs(r-s[0])+Math.abs(c-s[1])); }
+      const shares=(wordsOf.get(k)||[]).some(w=>usedWords.has(w));
+      const isLetter=/\p{L}/u.test(puz.cells.get(k));
+      const score=(shares?0:1000)+(isLetter?500:0)+dmin*10+rng()*25;
+      if(score>bs){ bs=score; best=k; }
+    }
+    if(!best) break;
+    chosen.push(best);
+    (wordsOf.get(best)||[]).forEach(w=>usedWords.add(w));
+  }
+  return new Set(chosen);
+}
+
+function givenSet(){
+  const out=new Set();
+  if(!PUZ) return out;
+  if($('optSeed').checked){
+    const w=PUZ.placed.slice().sort((a,b)=>b.cells.length-a.cells.length)[0];
+    if(w){ const dr=w.dir==='V'?1:0, dc=w.dir==='H'?1:0;
+           for(let i=0;i<w.cells.length;i++) out.add((w.r+i*dr)+','+(w.c+i*dc)); }
+  }
+  const m=givMode();
+  if(m==='auto') pickGivens(PUZ,givCount(),GSEED).forEach(k=>out.add(k));
+  if(m==='manual') MANUAL.forEach(k=>{ if(PUZ.cells.has(k)) out.add(k); });
+  return out;
+}
+
+function refreshGivens(){
+  if(!PUZ) return;
+  const g=givenSet();
+  $('gridbox').classList.toggle('picking',givMode()==='manual');
+  $('gridbox').querySelectorAll('input').forEach(inp=>{
+    const k=inp.dataset.k, td=inp.parentElement, on=g.has(k);
+    if(on){
+      inp.value=disp(PUZ.cells.get(k)); inp.readOnly=true;
+      td.classList.add('seed'); td.classList.remove('wrong','right');
+    }else if(td.classList.contains('seed')){
+      inp.value=''; inp.readOnly=false; td.classList.remove('seed');
+    }
+  });
+}
+
+
 let lastFocus=null;
 function wireGrid(){
   const inputs=[...$('gridbox').querySelectorAll('input')];
   inputs.forEach((inp,i)=>{
+    /* "I choose": a click gives or removes the letter instead of typing */
+    inp.parentElement.addEventListener('mousedown',e=>{
+      if(givMode()!=='manual') return;
+      e.preventDefault();
+      const k=inp.dataset.k;
+      if(MANUAL.has(k)) MANUAL.delete(k); else MANUAL.add(k);
+      refreshGivens();
+      say(MANUAL.size+' letter(s) chosen. Click a square again to remove it.','good');
+    });
     inp.addEventListener('focus',()=>{lastFocus=inp;});
     inp.addEventListener('input',()=>{
       inp.parentElement.classList.remove('wrong','right');
@@ -881,7 +988,7 @@ function doGenerate(newSeed){
     puz=>{
       RUN=null; setBusy(false);
       if(puz.error){ say(puz.error,'bad'); return; }
-      PUZ=puz; render();
+      PUZ=puz; MANUAL=new Set(); GSEED=SEED; render();
       const ms=Math.round(performance.now()-t0);
       let msg=puz.placed.length+' of '+puz.totalEntries+' words placed — '+puz.rows+'×'+puz.cols+' grid ('+ms+' ms, '+puz.attemptsRun+' attempt(s)).', cls='good';
       if(puz.unplaced.length){ msg+=' Not placed: '+puz.unplaced.join(', ')+'.'; cls='warn'; }
@@ -891,6 +998,20 @@ function doGenerate(newSeed){
       say(msg,cls);
     });
 }
+
+/* Given letters: every control updates the grid in place */
+document.querySelectorAll('input[name=givMode]').forEach(r=>r.addEventListener('change',()=>{
+  refreshGivens();
+  if(PUZ&&givMode()==='manual') say('Click a square in the grid to show its letter.','good');
+}));
+$('givCount').addEventListener('input',()=>{ if(givMode()==='auto') refreshGivens(); });
+$('givShuffle').onclick=()=>{
+  document.querySelector('input[name=givMode][value=auto]').checked=true;
+  GSEED=Math.floor(Math.random()*900000)+1000; refreshGivens();
+};
+$('givClear').onclick=()=>{ MANUAL=new Set(); refreshGivens(); };
+$('optSeed').addEventListener('change',refreshGivens);
+$('optUpper').addEventListener('change',refreshGivens);
 
 $('gen').onclick=()=>doGenerate(false);
 $('regen').onclick=()=>doGenerate(true);

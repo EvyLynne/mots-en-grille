@@ -48,6 +48,8 @@ If you modify the engine, preserve this property. It is the entire point of the 
 |---|---|
 | `Mots-en-grille.html` | The generator, French interface |
 | `Word-Fill-In-EN.html` | The generator, English interface. Puzzle words are still French |
+| `docs/features/given-letters.md` | Feature record for *Given letters*: behaviour, code locations, test cases |
+| `docs/repo-structure.md` | Recommended repository layout and versioning practice |
 | `docs/Testing-Guide.docx` | 22-page QA guide, written for someone with no testing experience |
 | `test-data/TEST-vocab.xlsx` | Import test data. Deliberately awkward |
 | `test-data/TEST-vocab.csv` | Same content as CSV, to exercise the CSV path |
@@ -82,8 +84,11 @@ There is no server, no account and no data leaving the machine.
 | Hyphens take a square | **on** | `là-bas` — the hyphen occupies a cell |
 | Spaces take a square | off | Off means `il fait beau` is placed as `ILFAITBEAU` |
 | Give a starting word | off | Pre-fills the longest word, as in classic Fill-Ins |
+| Given letters | none | Pre-fills a few single squares, as in printed *mots fléchés*. **The program chooses** N letters (default 3), spread apart and each in a different word; *Draw new letters* picks a new set. **I choose** — click a square to show its letter, click again to remove it |
 | Require a unique solution | **on** | Warns if the grid can be completed more than one way |
 | Longest entry allowed | 24 | Longer entries are set aside and reported, not placed |
+
+Given letters print on the worksheet and can be changed at any time without rebuilding the grid or erasing what was typed on screen. Building a new grid clears hand-picked letters.
 
 Punctuation never placed in the grid: `. , ; : ! ? " ( ) [ ]` and French guillemets. It still appears in the word bank.
 

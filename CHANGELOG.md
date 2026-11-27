@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] — 2026-11-27
+
+### Added
+- **Given letters** option in both language versions (*Lettres données* / *Given letters*), for pre-filling a few single squares as in printed *mots fléchés*:
+  - **None** — the default.
+  - **The program chooses** N letters (default 3, up to 30), spread as far apart as possible, each in a different word where it can, preferring real letters over apostrophes and hyphens. *Draw new letters* picks a new set without changing the grid.
+  - **I choose** — click a square to show its letter, click it again to remove it. *Remove all* clears them.
+- Given letters print on the worksheet, are shaded and bold on screen, count as correct in **Check**, and combine with *Give a starting word*.
+- Changing the given-letter choice updates the grid in place — no rebuild, and nothing typed on screen is lost. Building a new grid clears hand-picked letters.
+- Maintenance header and README options table document the new option.
+- `docs/features/given-letters.md` — feature record with behaviour rules, code locations and test cases GL-01 to GL-17.
+- `docs/repo-structure.md` — recommended repository layout, versioning and release practice.
+
+### Fixed
+- The accent palette could overwrite a pre-filled square (given letter or starting word). Pre-filled squares are now locked against it.
+
 ## [1.0.0] — 2026-08-10
 
 First complete release. Both language versions, test data and the testing guide.
